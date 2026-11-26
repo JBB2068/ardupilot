@@ -60,6 +60,10 @@ uint32_t Siyi::expected_message_length(Siyi::CommandID id) const
         return sizeof(GetTempFullImageRequest);
     case CommandID::READ_RANGEFINDER:
         return sizeof(ReadRangefinderRequest);
+    case CommandID::ACQUIRE_ENCODING_PARAMS:
+        return sizeof(AcquireEncodingParams);
+    case CommandID::SET_ENCODING_PARAMS:
+        return sizeof(SetEncodingParams);
     case CommandID::PHOTO:
         return sizeof(Photo);
     case CommandID::ACQUIRE_GIMBAL_CONFIG_INFO:
@@ -114,6 +118,12 @@ void Siyi::handle_received_message()
         break;
     case CommandID::READ_RANGEFINDER:
         handle_message(msg.packed_readrangefinder);
+        break;
+    case CommandID::ACQUIRE_ENCODING_PARAMS:
+        handle_message(msg.packed_acquireencodingparams);
+        break;
+    case CommandID::SET_ENCODING_PARAMS:
+        handle_message(msg.packed_setencodingparams);
         break;
     case CommandID::GIMBAL_ROTATION:
         handle_message(msg.packed_gimbalrotation);
