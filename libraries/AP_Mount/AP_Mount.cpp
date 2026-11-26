@@ -972,6 +972,22 @@ bool AP_Mount::set_camera_source(uint8_t instance, uint8_t primary_source, uint8
 }
 #endif
 
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+// set the video recording resolution, specified by the image height in pixels
+// (720, 1080, 1440 or 2160).  returns true if the request was sent to the camera
+bool AP_Mount::set_recording_resolution(uint8_t instance, uint16_t height)
+{
+    auto *backend = get_instance(instance);
+    if (backend == nullptr) {
+        return false;
+    }
+    if (!AP_Mount_Backend::valid_recording_height(height)) {
+        return false;
+    }
+    return backend->set_recording_resolution(height);
+}
+#endif
+
 // send camera information message to GCS
 void AP_Mount::send_camera_information(uint8_t instance, mavlink_channel_t chan, uint8_t camera_device_id) const
 {
