@@ -62,6 +62,18 @@ void AP_Mount_Siyi::update()
             return;
         } else {
             request_configuration();
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+            // learn the recording resolution once and confirm any pending change
+            if (!_encoding.known || (_encoding.target_height != 0)) {
+                if (_encoding.requests < 10) {
+                    request_recording_encoding();
+                } else if (_encoding.target_height != 0) {
+                    // camera has stopped responding, give up on the change
+                    report_recording_resolution_refused(_encoding.target_height);
+                    _encoding.target_height = 0;
+                }
+            }
+#endif
         }
 
 #if AP_RTC_ENABLED
@@ -504,6 +516,71 @@ void AP_Mount_Siyi::process_packet()
     }
 #endif
 
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+    case SiyiCommandId::ACQUIRE_ENCODING_PARAMS: {
+        // stream type (u8), encoding type (u8), width (u16), height (u16), bitrate kbps (u16), frame rate (u8)
+        if (_parsed_msg.data_bytes_received < 8) {
+#if AP_MOUNT_SIYI_DEBUG
+            unexpected_len = true;
+#endif
+            break;
+        }
+        if (_msg_buff[_msg_buff_data_start] != 0) {
+            // not the recording stream
+            break;
+        }
+        _encoding.enc_type = _msg_buff[_msg_buff_data_start+1];
+        _encoding.width = UINT16_VALUE(_msg_buff[_msg_buff_data_start+3], _msg_buff[_msg_buff_data_start+2]);
+        _encoding.height = UINT16_VALUE(_msg_buff[_msg_buff_data_start+5], _msg_buff[_msg_buff_data_start+4]);
+        _encoding.bitrate_kbps = UINT16_VALUE(_msg_buff[_msg_buff_data_start+7], _msg_buff[_msg_buff_data_start+6]);
+        _encoding.requests = 0;
+        if (!_encoding.known) {
+            _encoding.known = true;
+            report_recording_resolution(_encoding.width, _encoding.height);
+        }
+        if (_encoding.target_height != 0) {
+            const uint16_t target_height = _encoding.target_height;
+            if (target_height == _encoding.height) {
+                // change confirmed
+                _encoding.target_height = 0;
+                report_recording_resolution_changed(target_height);
+            } else if (_encoding.set_attempts < 3) {
+                // first reply after the request or the camera has not applied the change yet
+                if (send_recording_resolution(target_height)) {
+                    _encoding.set_attempts++;
+                }
+            } else {
+                _encoding.target_height = 0;
+                report_recording_resolution_refused(target_height);
+            }
+        }
+        break;
+    }
+
+    case SiyiCommandId::SET_ENCODING_PARAMS: {
+        // stream type (u8), result (u8, 1:success, 0:failure)
+        if (_parsed_msg.data_bytes_received < 2) {
+#if AP_MOUNT_SIYI_DEBUG
+            unexpected_len = true;
+#endif
+            break;
+        }
+        if ((_msg_buff[_msg_buff_data_start] != 0) || (_encoding.target_height == 0)) {
+            // not the recording stream or no change pending
+            break;
+        }
+        if (_msg_buff[_msg_buff_data_start+1] == 0) {
+            report_recording_resolution_refused(_encoding.target_height);
+            _encoding.target_height = 0;
+        } else {
+            // read back the settings to confirm the change
+            _encoding.requests = 0;
+            request_recording_encoding();
+        }
+        break;
+    }
+#endif // AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+
     case SiyiCommandId::READ_RANGEFINDER: {
         _rangefinder_dist_m = UINT16_VALUE(_msg_buff[_msg_buff_data_start+1], _msg_buff[_msg_buff_data_start]);
         _last_rangefinder_dist_ms = AP_HAL::millis();
@@ -794,6 +871,17 @@ float AP_Mount_Siyi::get_zoom_mult_max() const
 // set zoom specified as a rate or percentage
 bool AP_Mount_Siyi::set_zoom(ZoomType zoom_type, float zoom_value)
 {
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+    // the A8 mini cannot zoom while recording in 4K so warn the user
+    if ((_hardware_model == HardwareModel::A8) && _encoding.known && (_encoding.height >= 2160) && !is_zero(zoom_value)) {
+        const uint32_t now_ms = AP_HAL::millis();
+        if (now_ms - _encoding.last_zoom_warn_ms > 5000) {
+            _encoding.last_zoom_warn_ms = now_ms;
+            GCS_SEND_TEXT(MAV_SEVERITY_WARNING, "Siyi: zoom unavailable in 4K");
+        }
+    }
+#endif
+
     switch (zoom_type) {
     case ZoomType::RATE:
         if (send_zoom_rate(zoom_value)) {
@@ -1064,6 +1152,72 @@ bool AP_Mount_Siyi::change_setting(CameraSetting setting, float value)
     // invalid setting so return false
     return false;
 }
+
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+// request the recording stream encoding parameters
+void AP_Mount_Siyi::request_recording_encoding()
+{
+    // stream type 0 is the recording stream
+    if (send_1byte_packet(SiyiCommandId::ACQUIRE_ENCODING_PARAMS, 0)) {
+        _encoding.requests++;
+    }
+}
+
+// set the video recording resolution, specified by the image height in pixels
+bool AP_Mount_Siyi::set_recording_resolution(uint16_t height)
+{
+    if (!valid_recording_height(height)) {
+        return false;
+    }
+    _encoding.target_height = height;
+    _encoding.requests = 0;
+    _encoding.set_attempts = 0;
+    if (_encoding.known) {
+        // the current encoding type and bitrate are known so send the change now
+        if (send_recording_resolution(height)) {
+            _encoding.set_attempts++;
+        }
+        return true;
+    }
+    // the reply to this request sends the change
+    request_recording_encoding();
+    return true;
+}
+
+// send the recording stream resolution, keeping the current encoding type and bitrate
+bool AP_Mount_Siyi::send_recording_resolution(uint16_t height)
+{
+    uint16_t width;
+    switch (height) {
+    case 720:
+        width = 1280;
+        break;
+    case 1080:
+        width = 1920;
+        break;
+    case 1440:
+        width = 2560;
+        break;
+    case 2160:
+        // A8 mini specification gives 4K as 3840 x 2160 (UHD)
+        width = 3840;
+        break;
+    default:
+        return false;
+    }
+    // use H264 if the camera's encoding type is not known
+    const uint8_t enc_type = ((_encoding.enc_type == 1) || (_encoding.enc_type == 2)) ? _encoding.enc_type : 1;
+    const uint8_t data[] {
+        0,  // recording stream
+        enc_type,
+        LOWBYTE(width), HIGHBYTE(width),
+        LOWBYTE(height), HIGHBYTE(height),
+        LOWBYTE(_encoding.bitrate_kbps), HIGHBYTE(_encoding.bitrate_kbps),
+        0,  // reserved
+    };
+    return send_packet(SiyiCommandId::SET_ENCODING_PARAMS, data, ARRAY_SIZE(data));
+}
+#endif // AP_MOUNT_RECORDING_RESOLUTION_ENABLED
 
 // get model name string. returns "Unknown" if hardware model is not yet known
 const char* AP_Mount_Siyi::get_model_name() const
