@@ -6988,6 +6988,58 @@ class AutoTestCopter(vehicle_test_suite.TestSuite):
             expected_cap_flags=0xC3,
         )
 
+    def MountSiyiRecordingResolution(self):
+        '''test changing the Siyi recording resolution using SIM_Siyi_ZT30'''
+        self.set_parameters({
+            "MNT1_TYPE": 8,       # Siyi
+            "CAM1_TYPE": 4,       # Mount
+            "SERIAL5_PROTOCOL": 8,  # gimbal
+            "RC7_OPTION": 188,    # Camera Recording Resolution
+            "SCR_ENABLE": 1,
+        })
+        # the script asks for 720p, which the simulator refuses, when RC8 goes high
+        self.install_script_content_context("siyi_recording_resolution.lua", """
+local requested = false
+local function update()
+    if not requested and rc:get_pwm(8) > 1700 then
+        requested = true
+        if not camera:set_recording_resolution(0, 720) then
+            gcs:send_text(0, "set_recording_resolution failed")
+        end
+    end
+    return update, 100
+end
+return update()
+""")
+        # the resolution is reported once the camera has been identified after boot
+        self.context_collect('STATUSTEXT')
+        self.customise_SITL_commandline(["--serial5=sim:siyi_zt30:"])
+        self.wait_statustext("Mount1: recording 1920x1080", check_context=True, timeout=60)
+
+        # the aux function only acts when the switch moves
+        for (pwm, height) in (2000, 2160), (1500, 1440), (1000, 1080):
+            self.progress("Checking switch at %u selects %up" % (pwm, height))
+            self.context_collect('STATUSTEXT')
+            self.set_rc(7, pwm)
+            self.wait_statustext("Mount1: recording %up" % height, check_context=True, timeout=10)
+
+        # a GCS can select it without an RC switch or a script using MAV_CMD_DO_AUX_FUNCTION
+        for (position, height) in (2, 2160), (0, 1080):
+            self.progress("Checking MAV_CMD_DO_AUX_FUNCTION position %u selects %up" % (position, height))
+            self.context_collect('STATUSTEXT')
+            self.run_cmd(
+                mavutil.mavlink.MAV_CMD_DO_AUX_FUNCTION,
+                p1=188,         # Camera Recording Resolution
+                p2=position,    # 0:low, 1:middle, 2:high
+            )
+            self.wait_statustext("Mount1: recording %up" % height, check_context=True, timeout=10)
+
+        self.progress("Checking that a resolution the camera refuses is reported")
+        self.context_collect('STATUSTEXT')
+        self.set_rc(8, 2000)
+        self.wait_statustext("Mount1: 720p refused", check_context=True, timeout=10)
+        self.set_rc(8, 1000)
+
     def MountTopotek(self):
         '''test Topotek gimbal using SIM_Topotek simulator'''
         self.set_parameters({
@@ -16872,6 +16924,7 @@ return update, 1000
             self.ScriptCopterPosOffsets,
             self.MountSolo,
             self.MountSiyiZT30,
+            self.MountSiyiRecordingResolution,
             self.CircleManualControlEntryLeft,
             self.CircleManualControlEntryRight,
             self.MountTopotek,
