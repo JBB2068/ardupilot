@@ -172,6 +172,13 @@ public:
     bool set_camera_source(uint8_t instance, CameraSource primary_source, CameraSource secondary_source);
 #endif
 
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+    // set video recording resolution, specified by the image height in pixels (720, 1080, 1440 or 2160)
+    // returns true if the request was sent to the camera, instance starts from 0
+    bool set_recording_resolution(uint16_t height);
+    bool set_recording_resolution(uint8_t instance, uint16_t height);
+#endif
+
     // set if vehicle is in AUTO mode
     void set_is_auto_mode(bool enable) { _is_in_auto_mode = enable; }
 
