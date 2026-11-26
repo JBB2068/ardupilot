@@ -50,6 +50,11 @@
 #define AP_CAMERA_SET_CAMERA_SOURCE_ENABLED HAL_MOUNT_SET_CAMERA_SOURCE_ENABLED
 #endif
 
+// recording resolution is supported on a few cameras but all are within mounts
+#ifndef AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+#define AP_CAMERA_RECORDING_RESOLUTION_ENABLED AP_MOUNT_RECORDING_RESOLUTION_ENABLED && AP_CAMERA_MOUNT_ENABLED
+#endif
+
 // send thermal range is supported on a few thermal cameras but all are within mounts
 #ifndef AP_CAMERA_SEND_THERMAL_RANGE_ENABLED
 #define AP_CAMERA_SEND_THERMAL_RANGE_ENABLED AP_MOUNT_SEND_THERMAL_RANGE_ENABLED

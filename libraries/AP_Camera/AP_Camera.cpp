@@ -857,6 +857,33 @@ bool AP_Camera::set_camera_source(uint8_t instance, CameraSource primary_source,
 }
 #endif // AP_CAMERA_SET_CAMERA_SOURCE_ENABLED
 
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+// set video recording resolution on the primary camera, specified by the image height in pixels
+bool AP_Camera::set_recording_resolution(uint16_t height)
+{
+    WITH_SEMAPHORE(_rsem);
+
+    if (primary == nullptr) {
+        return false;
+    }
+    return primary->set_recording_resolution(height);
+}
+
+// set video recording resolution, specified by the image height in pixels
+bool AP_Camera::set_recording_resolution(uint8_t instance, uint16_t height)
+{
+    WITH_SEMAPHORE(_rsem);
+
+    auto *backend = get_instance(instance);
+    if (backend == nullptr) {
+        return false;
+    }
+
+    // call instance
+    return backend->set_recording_resolution(height);
+}
+#endif // AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+
 #if AP_CAMERA_SCRIPTING_ENABLED
 // accessor to allow scripting backend to retrieve state
 // returns true on success and cam_state is filled in
