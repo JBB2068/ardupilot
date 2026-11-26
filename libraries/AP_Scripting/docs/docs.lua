@@ -1482,6 +1482,13 @@ function camera:get_state(instance) end
 ---@return boolean
 function camera:change_setting(instance, setting, value) end
 
+-- Set the video recording resolution of a camera by its image height in pixels
+-- Only some cameras within gimbals support this (currently Siyi)
+---@param instance integer -- camera instance, starting from 0
+---@param height integer -- image height in pixels: 720, 1080, 1440 (2K) or 2160 (4K)
+---@return boolean -- true if the request was sent to the camera
+function camera:set_recording_resolution(instance, height) end
+
 -- The MAVLink CAMERA_INFORMATION message struct
 ---@class (exact) mavlink_camera_information_t_ud
 local mavlink_camera_information_t_ud = {}
