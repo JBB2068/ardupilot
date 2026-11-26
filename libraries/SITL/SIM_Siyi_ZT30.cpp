@@ -174,6 +174,53 @@ void Siyi_ZT30::handle_message(const PackedMessage<ReadRangefinderRequest> &requ
     write_to_autopilot((char*)&response, sizeof(response));
 }
 
+void Siyi_ZT30::handle_message(const PackedMessage<AcquireEncodingParams> &request)
+{
+    if (request.msg.stream_type != 0) {
+        // only the recording stream is simulated
+        return;
+    }
+    const PackedMessage<EncodingParams> response{
+        EncodingParams{
+            0,
+            recording.enc_type,
+            recording.width,
+            recording.height,
+            recording.bitrate_kbps,
+            recording.frame_rate
+        },
+    };
+    write_to_autopilot((char*)&response, sizeof(response));
+}
+
+void Siyi_ZT30::handle_message(const PackedMessage<SetEncodingParams> &request)
+{
+    if (request.msg.stream_type != 0) {
+        // only the recording stream is simulated
+        return;
+    }
+
+    // accept 1080p, 2K and 4K.  Anything else (including 720p) is
+    // refused so that autotests can check the refused path
+    uint8_t result = 0;
+    const uint16_t height = request.msg.height;
+    const uint16_t width = request.msg.width;
+    if ((width == 1920 && height == 1080) ||
+        (width == 2560 && height == 1440) ||
+        (width == 3840 && height == 2160)) {
+        recording.enc_type = request.msg.enc_type;
+        recording.width = width;
+        recording.height = height;
+        recording.bitrate_kbps = request.msg.bitrate_kbps;
+        result = 1;
+    }
+
+    const PackedMessage<SetEncodingParamsResponse> response{
+        SetEncodingParamsResponse{0, result},
+    };
+    write_to_autopilot((char*)&response, sizeof(response));
+}
+
 void Siyi_ZT30::handle_message(const PackedMessage<SetTime> &request)
 {
     epoch_us = request.msg.epoch_us;

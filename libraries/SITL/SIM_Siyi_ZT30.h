@@ -56,6 +56,8 @@ protected:
     void handle_message(const PackedMessage<PositionData> &request) override;
     void handle_message(const PackedMessage<SetTime> &request) override;
     void handle_message(const PackedMessage<ReadRangefinderRequest> &request) override;
+    void handle_message(const PackedMessage<AcquireEncodingParams> &request) override;
+    void handle_message(const PackedMessage<SetEncodingParams> &request) override;
 
 private:
 
@@ -152,6 +154,36 @@ private:
         uint16_t dist_m;
     };
 
+    class PACKED EncodingParams : Siyi::BaseMessage {
+    public:
+        EncodingParams(uint8_t _stream_type, uint8_t _enc_type, uint16_t _width, uint16_t _height, uint16_t _bitrate_kbps, uint8_t _frame_rate) :
+            BaseMessage(Siyi::CommandID::ACQUIRE_ENCODING_PARAMS),
+            stream_type{_stream_type},
+            enc_type{_enc_type},
+            width{_width},
+            height{_height},
+            bitrate_kbps{_bitrate_kbps},
+            frame_rate{_frame_rate}
+        { }
+        uint8_t stream_type;
+        uint8_t enc_type;
+        uint16_t width;
+        uint16_t height;
+        uint16_t bitrate_kbps;
+        uint8_t frame_rate;
+    };
+
+    class PACKED SetEncodingParamsResponse : Siyi::BaseMessage {
+    public:
+        SetEncodingParamsResponse(uint8_t _stream_type, uint8_t _result) :
+            BaseMessage(Siyi::CommandID::SET_ENCODING_PARAMS),
+            stream_type{_stream_type},
+            result{_result}
+        { }
+        uint8_t stream_type;
+        uint8_t result;     // 1:success, 0:failure
+    };
+
     class PACKED SetTimeResponse : Siyi::BaseMessage {
     public:
         SetTimeResponse(uint8_t _result) :
@@ -178,6 +210,15 @@ private:
     static constexpr uint8_t zoom_patch { 9 };
 
     uint64_t epoch_us;  // from SET_TIME
+
+    // recording stream encoding parameters
+    struct {
+        uint8_t enc_type = 2;   // H265
+        uint16_t width = 1920;
+        uint16_t height = 1080;
+        uint16_t bitrate_kbps = 4000;
+        uint8_t frame_rate = 30;
+    } recording;
 
 };  // end class Siyi_ZT30
 };  // end namespace SITL
