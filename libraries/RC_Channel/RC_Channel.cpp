@@ -252,6 +252,7 @@ const AP_Param::GroupInfo RC_Channel::var_info[] = {
     // @Values{Copter, Rover, Plane, Blimp, Sub}: 185:Mount Roll/Pitch Lock
     // @Values{Copter, Rover, Plane, Blimp, Sub}: 186:Mount POI Lock
     // @Values{Copter, Rover, Plane, Blimp, Sub}: 187:EKF Reset
+    // @Values{Copter, Rover, Plane, Blimp, Sub}: 188:Camera Recording Resolution
     // @Values{Rover}: 201:Roll
     // @Values{Rover}: 202:Pitch
     // @Values{Rover}: 207:MainSail
@@ -777,6 +778,10 @@ void RC_Channel::init_aux_function(const AUX_FUNC ch_option, const AuxSwitchPos 
 #if AP_CAMERA_ENABLED
     case AUX_FUNC::CAMERA_IMAGE_TRACKING:
 #endif
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+    // only act when the switch is moved so that a reboot does not undo a resolution set by other means
+    case AUX_FUNC::CAMERA_RECORDING_RESOLUTION:
+#endif
 #if HAL_MOUNT_ENABLED
     case AUX_FUNC::MOUNT_LRF_ENABLE:
 #endif
@@ -959,6 +964,9 @@ const RC_Channel::LookupTable RC_Channel::lookuptable[] = {
     { AUX_FUNC::CAMERA_AUTO_FOCUS, "Camera Auto Focus"},
     { AUX_FUNC::CAMERA_IMAGE_TRACKING, "Camera Image Tracking"},
     { AUX_FUNC::CAMERA_LENS, "Camera Lens"},
+#endif
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+    { AUX_FUNC::CAMERA_RECORDING_RESOLUTION, "Camera Recording Resolution"},
 #endif
 #if HAL_MOUNT_ENABLED
     { AUX_FUNC::MOUNT_LRF_ENABLE, "Mount LRF Enable"},
@@ -1237,6 +1245,30 @@ bool RC_Channel::do_aux_function_camera_lens(const AuxSwitchPos ch_flag)
     return false;
 #endif // AP_CAMERA_SET_CAMERA_SOURCE_ENABLED
 }
+
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+bool RC_Channel::do_aux_function_camera_recording_resolution(const AuxSwitchPos ch_flag)
+{
+    AP_Camera *camera = AP::camera();
+    if (camera == nullptr) {
+        return false;
+    }
+    // Low selects 1080p, Middle selects 2K (1440p), High selects 4K (2160p)
+    uint16_t height = 1080;
+    switch (ch_flag) {
+    case AuxSwitchPos::LOW:
+        height = 1080;
+        break;
+    case AuxSwitchPos::MIDDLE:
+        height = 1440;
+        break;
+    case AuxSwitchPos::HIGH:
+        height = 2160;
+        break;
+    }
+    return camera->set_recording_resolution(height);
+}
+#endif // AP_CAMERA_RECORDING_RESOLUTION_ENABLED
 #endif // AP_CAMERA_ENABLED
 
 #if AP_CAMERA_RUNCAM_ENABLED
@@ -1798,6 +1830,11 @@ bool RC_Channel::do_aux_function(const AuxFuncTrigger &trigger)
     case AUX_FUNC::CAMERA_LENS:
         return do_aux_function_camera_lens(ch_flag);
 #endif // AP_CAMERA_SET_CAMERA_SOURCE_ENABLED
+
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+    case AUX_FUNC::CAMERA_RECORDING_RESOLUTION:
+        return do_aux_function_camera_recording_resolution(ch_flag);
+#endif // AP_CAMERA_RECORDING_RESOLUTION_ENABLED
 #endif // AP_CAMERA_ENABLED
 
 #if HAL_MOUNT_ENABLED
