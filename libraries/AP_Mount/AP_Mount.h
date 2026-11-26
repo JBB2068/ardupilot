@@ -298,6 +298,12 @@ public:
     bool set_camera_source(uint8_t instance, uint8_t primary_source, uint8_t secondary_source);
 #endif
 
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+    // set the video recording resolution, specified by the image height in pixels
+    // (720, 1080, 1440 or 2160).  returns true if the request was sent to the camera
+    bool set_recording_resolution(uint8_t instance, uint16_t height);
+#endif
+
     // send camera information message to GCS
     void send_camera_information(uint8_t instance, mavlink_channel_t chan) const;
 

@@ -1361,4 +1361,37 @@ void AP_Mount_Backend::send_warning_to_GCS(const char* warning_str)
     _last_warning_ms = now_ms;
 }
 
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+// returns true if height is a supported recording resolution (720, 1080, 1440 or 2160)
+bool AP_Mount_Backend::valid_recording_height(uint16_t height)
+{
+    switch (height) {
+    case 720:
+    case 1080:
+    case 1440:
+    case 2160:
+        return true;
+    }
+    return false;
+}
+
+// report the recording resolution when it first becomes known
+void AP_Mount_Backend::report_recording_resolution(uint16_t width, uint16_t height) const
+{
+    GCS_SEND_TEXT(MAV_SEVERITY_INFO, "Mount%u: recording %ux%u", unsigned(_instance + 1), unsigned(width), unsigned(height));
+}
+
+// report a successful change of recording resolution
+void AP_Mount_Backend::report_recording_resolution_changed(uint16_t height) const
+{
+    GCS_SEND_TEXT(MAV_SEVERITY_INFO, "Mount%u: recording %up", unsigned(_instance + 1), unsigned(height));
+}
+
+// report that the camera rejected a change of recording resolution
+void AP_Mount_Backend::report_recording_resolution_refused(uint16_t height) const
+{
+    GCS_SEND_TEXT(MAV_SEVERITY_WARNING, "Mount%u: %up refused", unsigned(_instance + 1), unsigned(height));
+}
+#endif // AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+
 #endif // HAL_MOUNT_ENABLED

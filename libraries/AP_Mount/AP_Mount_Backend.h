@@ -204,6 +204,17 @@ public:
     virtual bool set_camera_source(uint8_t primary_source, uint8_t secondary_source) { return false; }
 #endif
 
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+    // set the video recording resolution, specified by the image height in pixels.
+    // AP_Mount has already checked the height with valid_recording_height().
+    // backends that support this should return true once the request has been sent
+    // and report the outcome using the report_recording_resolution_xxx methods
+    virtual bool set_recording_resolution(uint16_t height) { return false; }
+
+    // returns true if height is a supported recording resolution (720, 1080, 1440 or 2160)
+    static bool valid_recording_height(uint16_t height);
+#endif
+
     // send camera information message to GCS
     virtual void send_camera_information(mavlink_channel_t chan) const {}
 
@@ -387,6 +398,17 @@ protected:
     AP_Mount    &_frontend; // reference to the front end which holds parameters
     AP_Mount_Params &_params; // parameters for this backend
     uint8_t     _instance;  // this instance's number
+
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+    // recording resolution status messages, common to all backends so that
+    // ground stations and users see the same text for every camera:
+    // "Mount1: recording 1920x1080" when the resolution is first known
+    // "Mount1: recording 1080p" after a successful change
+    // "Mount1: 2160p refused" when the camera rejects the change
+    void report_recording_resolution(uint16_t width, uint16_t height) const;
+    void report_recording_resolution_changed(uint16_t height) const;
+    void report_recording_resolution_refused(uint16_t height) const;
+#endif
 
     MAV_MOUNT_MODE  _mode;          // current mode (see MAV_MOUNT_MODE enum)
 
