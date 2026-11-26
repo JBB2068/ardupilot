@@ -87,6 +87,8 @@ protected:
         SET_CAMERA_IMAGE_TYPE = 0x11,
         GET_TEMP_FULL_IMAGE = 0x14,
         READ_RANGEFINDER = 0x15,
+        ACQUIRE_ENCODING_PARAMS = 0x20,
+        SET_ENCODING_PARAMS = 0x21,
         EXTERNAL_ATTITUDE = 0x22,
         SET_TIME = 0x30,
         POSITION_DATA = 0x3e,
@@ -148,6 +150,23 @@ protected:
     class PACKED ReadRangefinderRequest : public BaseMessage { };
     virtual void handle_message(const PackedMessage<ReadRangefinderRequest> &request) { }
 
+    class PACKED AcquireEncodingParams : public BaseMessage {
+    public:
+        uint8_t stream_type;    // 0:recording, 1:main stream, 2:sub stream
+    };
+    virtual void handle_message(const PackedMessage<AcquireEncodingParams> &request) { }
+
+    class PACKED SetEncodingParams : public BaseMessage {
+    public:
+        uint8_t stream_type;    // 0:recording, 1:main stream, 2:sub stream
+        uint8_t enc_type;       // 1:H264, 2:H265
+        uint16_t width;
+        uint16_t height;
+        uint16_t bitrate_kbps;
+        uint8_t reserved;
+    };
+    virtual void handle_message(const PackedMessage<SetEncodingParams> &request) { }
+
     class PACKED GimbalRotation : public BaseMessage {
     public:
         int8_t yaw_rate_pct;    // -100 to +100
@@ -196,6 +215,8 @@ protected:
         PackedMessage<AcquireGimbalConfigInfo> packed_acquiregimbalconfiginfo;
         PackedMessage<GetTempFullImageRequest> packed_gettempfullimage;
         PackedMessage<ReadRangefinderRequest> packed_readrangefinder;
+        PackedMessage<AcquireEncodingParams> packed_acquireencodingparams;
+        PackedMessage<SetEncodingParams> packed_setencodingparams;
         PackedMessage<GimbalRotation> packed_gimbalrotation;
         PackedMessage<PositionData> packed_positiondata;
         PackedMessage<SetTime> packed_settime;
