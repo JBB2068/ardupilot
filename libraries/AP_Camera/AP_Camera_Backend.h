@@ -100,6 +100,12 @@ public:
     virtual bool set_camera_source(AP_Camera::CameraSource primary_source, AP_Camera::CameraSource secondary_source) { return false; }
 #endif
 
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+    // set video recording resolution, specified by the image height in pixels
+    // returns true if the request was sent to the camera
+    virtual bool set_recording_resolution(uint16_t height) { return false; }
+#endif
+
     // get camera image horizontal or vertical field of view in degrees.  returns 0 if unknown
     float horizontal_fov() const { return MAX(0, _params.hfov); }
     float vertical_fov() const { return MAX(0, _params.vfov); }

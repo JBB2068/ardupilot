@@ -82,6 +82,18 @@ bool AP_Camera_Mount::set_camera_source(AP_Camera::CameraSource primary_source, 
 }
 #endif
 
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+// set video recording resolution, specified by the image height in pixels
+bool AP_Camera_Mount::set_recording_resolution(uint16_t height)
+{
+    AP_Mount* mount = AP::mount();
+    if (mount != nullptr) {
+        return mount->set_recording_resolution(get_mount_instance(), height);
+    }
+    return false;
+}
+#endif
+
 // send camera information message to GCS
 void AP_Camera_Mount::send_camera_information(mavlink_channel_t chan) const
 {
