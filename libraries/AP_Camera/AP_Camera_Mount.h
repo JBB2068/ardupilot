@@ -61,6 +61,11 @@ public:
     bool set_camera_source(AP_Camera::CameraSource primary_source, AP_Camera::CameraSource secondary_source) override;
 #endif  // AP_CAMERA_SET_CAMERA_SOURCE_ENABLED
 
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+    // set video recording resolution, specified by the image height in pixels
+    bool set_recording_resolution(uint16_t height) override;
+#endif
+
     // send camera information message to GCS
     void send_camera_information(mavlink_channel_t chan) const override;
 
