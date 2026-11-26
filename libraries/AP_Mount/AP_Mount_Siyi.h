@@ -111,6 +111,12 @@ public:
     // THERMAL_RAW_DATA: 0:Disable Raw Data (30fps), 1:Enable Raw Data (25fps)
     bool change_setting(CameraSetting setting, float value) override;
 
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+    // set the video recording resolution, specified by the image height in pixels
+    // uses the encoding parameter commands (0x20, 0x21) on the recording stream
+    bool set_recording_resolution(uint16_t height) override;
+#endif
+
     //
     // rangefinder
     //
@@ -149,6 +155,8 @@ private:
         GET_TEMP_FULL_IMAGE = 0x14,
         READ_RANGEFINDER = 0x15,
         SET_THERMAL_PALETTE = 0x1B,
+        ACQUIRE_ENCODING_PARAMS = 0x20,
+        SET_ENCODING_PARAMS = 0x21,
         EXTERNAL_ATTITUDE = 0x22,
         SET_TIME = 0x30,
         SET_THERMAL_RAW_DATA = 0x34,
@@ -400,6 +408,27 @@ private:
 
     // count of SET_TIME packets, we send 5 times to cope with packet loss
     uint8_t sent_time_count;
+
+#if AP_MOUNT_RECORDING_RESOLUTION_ENABLED
+    // recording stream encoding parameters
+    struct {
+        bool known;                 // true once the camera has reported its recording stream settings
+        uint8_t enc_type;           // video encoding, 1:H264, 2:H265
+        uint16_t width;             // recording resolution width in pixels
+        uint16_t height;            // recording resolution height in pixels
+        uint16_t bitrate_kbps;      // recording bitrate in kbps
+        uint16_t target_height;     // requested recording resolution height in pixels (0 if no change pending)
+        uint8_t requests;           // number of encoding parameter requests sent since the last reply
+        uint8_t set_attempts;       // number of times the pending change has been sent
+        uint32_t last_zoom_warn_ms; // system time of last "zoom unavailable in 4K" warning
+    } _encoding;
+
+    // request the recording stream encoding parameters
+    void request_recording_encoding();
+
+    // send the recording stream resolution, keeping the current encoding type and bitrate
+    bool send_recording_resolution(uint16_t height);
+#endif
 };
 
 #endif // HAL_MOUNT_SIYI_ENABLED
