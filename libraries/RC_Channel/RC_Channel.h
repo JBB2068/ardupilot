@@ -372,6 +372,9 @@ public:
 #if AP_MOUNT_POI_LOCK_ENABLED
         MOUNT_POI_LOCK =     186,  // Lock mount target to current ROI seen and switch mount to GPS Targeting mode
 #endif  // AP_MOUNT_POI_LOCK_ENABLED
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+        CAMERA_RECORDING_RESOLUTION = 188, // camera recording resolution. low = 1080p, middle = 2K (1440p), high = 4K (2160p)
+#endif  // AP_CAMERA_RECORDING_RESOLUTION_ENABLED
         // inputs from 200 will eventually used to replace RCMAP
         ROLL =               201, // roll input
         PITCH =              202, // pitch input
@@ -498,6 +501,9 @@ protected:
     bool do_aux_function_camera_auto_focus(const AuxSwitchPos ch_flag);
     bool do_aux_function_camera_image_tracking(const AuxSwitchPos ch_flag);
     bool do_aux_function_camera_lens(const AuxSwitchPos ch_flag);
+#if AP_CAMERA_RECORDING_RESOLUTION_ENABLED
+    bool do_aux_function_camera_recording_resolution(const AuxSwitchPos ch_flag);
+#endif
     void do_aux_function_runcam_control(const AuxSwitchPos ch_flag);
     void do_aux_function_runcam_osd_control(const AuxSwitchPos ch_flag);
     void do_aux_function_fence(const AuxSwitchPos ch_flag);
