@@ -943,6 +943,8 @@ userdata AP_Camera::camera_state_t field tracking_p1 Vector2f read
 userdata AP_Camera::camera_state_t field tracking_p2 Vector2f read
 singleton AP_Camera method get_state boolean uint8_t'skip_check AP_Camera::camera_state_t'Null
 singleton AP_Camera method change_setting boolean uint8_t'skip_check CameraSetting'enum CameraSetting::THERMAL_PALETTE CameraSetting::THERMAL_RAW_DATA float'skip_check
+singleton AP_Camera method set_recording_resolution boolean uint8_t'skip_check uint16_t'skip_check
+singleton AP_Camera method set_recording_resolution depends AP_CAMERA_RECORDING_RESOLUTION_ENABLED
 singleton AP_Camera method set_camera_information void uint8_t'skip_check mavlink_camera_information_t
 singleton AP_Camera method set_camera_information depends AP_CAMERA_INFO_FROM_SCRIPT_ENABLED
 singleton AP_Camera method set_stream_information void uint8_t'skip_check mavlink_video_stream_information_t
