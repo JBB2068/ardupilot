@@ -1172,14 +1172,8 @@ bool AP_Mount_Siyi::set_recording_resolution(uint16_t height)
     _encoding.target_height = height;
     _encoding.requests = 0;
     _encoding.set_attempts = 0;
-    if (_encoding.known) {
-        // the current encoding type and bitrate are known so send the change now
-        if (send_recording_resolution(height)) {
-            _encoding.set_attempts++;
-        }
-        return true;
-    }
-    // the reply to this request sends the change
+    // always read the camera's current encoding type and bitrate first because they may have
+    // been changed in the camera's own app since they were last read.  the reply sends the change
     request_recording_encoding();
     return true;
 }
